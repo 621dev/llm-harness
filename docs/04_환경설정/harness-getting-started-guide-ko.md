@@ -78,11 +78,11 @@ export GEMINI_API_KEY="여기에_실제_키"
 이 환경변수는 터미널을 새로 열면 사라진다(임시). 계속 쓰려면 시스템 환경변수로
 등록하거나, 매번 새 터미널에서 다시 설정할 것.
 
-기본 설정(`harness-mvp/config.json`)은 `fan_out_judge`에 claude/codex/gemini
+기본 설정(`config.json`)은 `fan_out_judge`에 claude/codex/gemini
 3개를, `hierarchical_delegation` 역할별로도 서로 다른 모델을 쓰도록 돼 있다.
 **Gemini 키 하나만 있다면** `hierarchical_delegation`이 더 쉽다 —
 `fan_out_judge`는 최소 2개 모델이 성공해야 하는 구조라 모델 1개로는 애초에 안
-된다. `harness-mvp/config.json`을 열어 아래처럼 전부 `gemini`로 맞춰두면
+된다. `config.json`을 열어 아래처럼 전부 `gemini`로 맞춰두면
 Gemini 키 하나로 끝까지 실행된다(파일이 원래 이 값이면 그대로 둬도 됨):
 
 ```json
@@ -123,13 +123,13 @@ cd domains/my-first-domain
 python -m harness.cli run --task examples/task.hello.json
 ```
 
-이렇게 하면 결과(`_workspace/runs/`)가 `harness-mvp` 공용 workspace가 아니라
+이렇게 하면 결과(`_workspace/runs/`)가 저장소 루트 공용 workspace가 아니라
 이 도메인 폴더 밑에 따로 쌓인다 — 도메인이 여러 개여도 서로 안 섞인다.
 
 ## 6. 지금까지 뭘 실행했는지 한눈에 보기
 
 ```bash
-cd harness-mvp   # 또는 도메인 폴더 안에서
+cd <저장소>   # 또는 도메인 폴더 안에서
 python -m harness.cli status --all-domains --output _workspace/overview.html
 ```
 
@@ -220,12 +220,12 @@ python -m harness.cli approve run-agentic-demo
 
 - **전체 스펙이 궁금하면**: `docs/02_구현플랜/harness-implementation-plan-ko.md`
   (비개발자용 요약은 `harness-implementation-plan-summary-beginner-ko.md`)
-- **코드 구조가 궁금하면**: `harness-mvp/README.md`(패턴 4종 비교표 포함).
-  7절 두 패턴의 설계 배경과 알려진 한계는 `harness-mvp/docs/adr/`의
+- **코드 구조가 궁금하면**: `README.md`(패턴 4종 비교표 포함).
+  7절 두 패턴의 설계 배경과 알려진 한계는 `docs/adr/`의
   `0006-iterative-refinement-pattern.md` / `0007-agentic-task-pattern.md`
 - **cloud-ops처럼 Fetcher(실측 가격 조회)까지 쓰는 "무거운" 도메인을 만들고
-  싶다면**: `harness-mvp/docs/adr/0005-domain-folder-architecture.md`의 설계
-  결정을 참고해서 `harness-mvp/src/fetchers/`의 기존 Fetcher를 재사용하는
+  싶다면**: `docs/adr/0005-domain-folder-architecture.md`의 설계
+  결정을 참고해서 `src/fetchers/`의 기존 Fetcher를 재사용하는
   방식으로 직접 스크립트를 작성할 것(`new_domain.py`는 Fetcher 없는 "가벼운"
   도메인 전용이라 이 패턴은 자동화 대상이 아님)
 - **막히면**: `harness-new-machine-setup-guide-ko.md`의 "겪은 문제" 절 확인

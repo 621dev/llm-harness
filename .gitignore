@@ -19,7 +19,7 @@ dist/
 venv/
 
 # 하네스 실행 산출물(테스트/CLI 실행으로 재생성됨, 소스 아님)
-harness-mvp/_workspace/
+_workspace/
 
 # 로컬 전용 자격증명
 .env

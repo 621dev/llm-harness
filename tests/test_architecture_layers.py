@@ -59,6 +59,13 @@ _ALLOWED_INTERNAL_IMPORTS: dict[str, set[str]] = {
     # 의존도 같다 — 어떤 패턴이 자기를 불렀는지는 모르고 orchestrator가 순서를 준다.
     "delegation": {"budget", "run_store", "model_runner", "schemas"},
     "agent_runner": {"run_store", "schemas"},
+    # 패턴 본체는 orchestrator에서 떼어낸 것이라 의존도 그때와 같다. 다만 모듈
+    # 전역이 아니라 인자로 값을 받는다 — orchestrator의 상수는 cli.py가 실행 시
+    # 덮어쓰는 손잡이라, 여기서 import하면 그 덮어쓰기가 반영되지 않는다.
+    "pattern_agentic_task": {"agent_runner", "budget", "finalization", "schemas"},
+    "pattern_fan_out_judge": {"budget", "finalization", "judge", "model_runner", "run_store", "schemas", "synthesizer"},
+    "pattern_hierarchical_delegation": {"budget", "delegation", "finalization", "run_store", "schemas"},
+    "pattern_iterative_refinement": {"budget", "finalization", "judge", "model_runner", "run_store", "schemas"},
     "orchestrator": {
         "agent_runner",
         "budget",
@@ -68,6 +75,10 @@ _ALLOWED_INTERNAL_IMPORTS: dict[str, set[str]] = {
         "judge",
         "live_status",
         "model_runner",
+        "pattern_agentic_task",
+        "pattern_fan_out_judge",
+        "pattern_hierarchical_delegation",
+        "pattern_iterative_refinement",
         "planner",
         "router",
         "run_store",
@@ -234,7 +245,7 @@ class DocumentedTestCountTest(unittest.TestCase):
 
     def test_handoff_summary_count_matches_reality(self) -> None:
         """인수인계 문서(가장 최신 vN)도 같이 본다 — 새 세션이 처음 읽는 숫자다."""
-        progress_dir = Path(__file__).resolve().parents[2] / "docs" / "03_진행상황"
+        progress_dir = Path(__file__).resolve().parents[1] / "docs" / "03_진행상황"
         summaries = sorted(progress_dir.glob("harness-handoff-summary-v*-ko.md"))
         if not summaries:
             self.skipTest("공개 미러에는 docs/03_진행상황이 없다(화이트리스트 제외)")

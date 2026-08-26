@@ -110,7 +110,7 @@ MCP 연결이 끝나면, 터미널 가이드의 각 단계를 그대로 자연�
 
 3. **실제 LLM 첫 실행** (Gemini API 키 필요 — 발급 방법은 CLI 가이드 4절 참고)
    > "GEMINI_API_KEY 환경변수를 [내 키 값]으로 설정하고,
-   > `harness-mvp/config.json`을 열어서 candidate_models/judge_model/
+   > `config.json`을 열어서 candidate_models/judge_model/
    > delegation_model을 전부 gemini로 바꾼 뒤,
    > `python -m harness.cli run --task examples/task.delegation.json`을
    > 실행해줘."
@@ -126,7 +126,7 @@ MCP 연결이 끝나면, 터미널 가이드의 각 단계를 그대로 자연�
    > `python -m harness.cli run --task examples/task.hello.json`을 실행해줘."
 
 5. **지금까지 실행한 것 한눈에 보기**
-   > "`harness-mvp` 폴더에서 `python -m harness.cli status --all-domains
+   > "저장소 루트 폴더에서 `python -m harness.cli status --all-domains
    > --output _workspace/overview.html`을 실행하고, 결과 파일을 열어서
    > 요약해줘."
 
@@ -144,7 +144,7 @@ API 키나 비밀번호를 Claude Desktop과의 대화창에 직접 타이핑하
 
 - CLI로도 똑같이 해보고 싶다면: `harness-getting-started-guide-ko.md`
 - 전체 스펙: `docs/02_구현플랜/harness-implementation-plan-ko.md`
-- 코드 구조: `harness-mvp/README.md`
+- 코드 구조: `README.md`
 
 ## 참고 자료
 

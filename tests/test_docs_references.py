@@ -26,9 +26,9 @@ import re
 import unittest
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+_REPO_ROOT = Path(__file__).resolve().parents[1]
 _PROGRESS_DIR = _REPO_ROOT / "docs" / "03_진행상황"
-_ADR_DIR = _REPO_ROOT / "harness-mvp" / "docs" / "adr"
+_ADR_DIR = _REPO_ROOT / "docs" / "adr"
 
 
 def _markdown_files() -> list[Path]:
@@ -41,7 +41,11 @@ def _markdown_files() -> list[Path]:
     이력 때문에 `_markdown_files`로 유지한다.
     """
     files: list[Path] = []
-    for base in (_REPO_ROOT / "docs", _REPO_ROOT / "harness-mvp"):
+    # 2026-08-26 패키지 재배치: harness-mvp/ 를 저장소 루트로 올렸다. 루트를 통째로
+    # rglob 하면 .git 까지 훑으므로 실제 소스/문서 디렉터리만 명시한다.
+    bases = [_REPO_ROOT / d for d in ("docs", "src", "scripts", "tests", "examples")]
+    files.extend(p for p in _REPO_ROOT.glob("*.md"))
+    for base in bases:
         for pattern in ("*.md", "*.py"):
             files.extend(
                 p
@@ -196,12 +200,12 @@ class ConfigValueInDocsTest(unittest.TestCase):
     )
 
     def setUp(self) -> None:
-        config_path = _REPO_ROOT / "harness-mvp" / "config.json"
+        config_path = _REPO_ROOT / "config.json"
         self.assertTrue(config_path.is_file(), f"config.json이 없다: {config_path}")
         self.config = json.loads(config_path.read_text(encoding="utf-8"))
 
     def _documents(self) -> list[Path]:
-        docs = [_REPO_ROOT / "harness-mvp" / "README.md"]
+        docs = [_REPO_ROOT / "README.md"]
         latest = _latest_handoff() if _PROGRESS_DIR.is_dir() else None
         if latest:
             docs.append(latest)

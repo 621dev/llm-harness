@@ -82,7 +82,7 @@ Evolution, 세 번째 패턴 검토) → Phase 6(UI/Dashboard)
 `orchestrator.py`도 완성돼 `cli.py`(`run`/`replay`/`approve`/`reject`)로 실제 실행
 가능하다. 49개 테스트 전부 통과. 최신 상태는
 `../03_진행상황/harness-progress-checklist-ko.md`(요약)와
-`harness-progress-detail-ko.md`(세부), `../../harness-mvp/README.md`를 참고할 것 —
+`harness-progress-detail-ko.md`(세부), `../../README.md`를 참고할 것 —
 이 섹션은 요약이라 자세한 숫자가 바뀔 때마다 갱신하지 않는다.
 
 ## 9. 보완 장치 (jikime/harness-lab, Section 12)

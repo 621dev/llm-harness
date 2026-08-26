@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-harness"
+version = "0.1.0"
+description = "여러 LLM으로 후보를 만들어 비교·합성하거나, 역할별로 위임하거나, 자율 에이전트 실행을 감싸는 파일 기반 실행-평가 하네스"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "621dev" }]
+keywords = ["llm", "orchestration", "multi-agent", "evaluation"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Libraries",
+    "Private :: Do Not Upload",
+]
+dependencies = [
+    "pydantic>=2.0",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+# `python -m harness.cli` 대신 `harness` 로도 부를 수 있게 한다. 기존 호출 방식은
+# 문서와 스크립트에 흩어져 있어 그대로 두고, 짧은 쪽을 더한다.
+[project.scripts]
+harness = "harness.cli:main"
+
+# src 레이아웃. **배포 이름은 llm-harness 지만 import 이름은 harness/providers/
+# fetchers/evals 그대로다** — 바꾸면 도메인 저장소(cloud-ops 등)의 import 가 전부
+# 깨진다. 배포 이름과 import 이름은 원래 별개다.
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

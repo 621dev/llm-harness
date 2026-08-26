@@ -29,7 +29,7 @@ from pathlib import Path
 # 들어 있지 않다(미러는 `harness-mvp/`만 가져간다). 그래서 공개 미러에서 테스트를
 # 돌리면 import가 실패한다 — 없으면 건너뛴다. 미러에서 pytest를 돌려 검증하는
 # 관행 자체가 이 사고의 발단이었으므로, 그 검증을 계속할 수 있게 하는 게 중요하다.
-_SCRIPT_DIR = Path(__file__).resolve().parents[2] / "scripts"
+_SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
 _AVAILABLE = (_SCRIPT_DIR / "sync_to_public.py").is_file()
 if _AVAILABLE:
     sys.path.insert(0, str(_SCRIPT_DIR))
@@ -48,9 +48,9 @@ class SyncToPublicTest(unittest.TestCase):
 
         # 원본 저장소 흉내: 화이트리스트 안/밖 파일을 각각 커밋해둔다
         self.source = self.tmp_dir / "source"
-        (self.source / "harness-mvp" / "src").mkdir(parents=True)
+        (self.source / "src").mkdir(parents=True)
         (self.source / "domains" / "secret-domain").mkdir(parents=True)
-        (self.source / "harness-mvp" / "src" / "app.py").write_text("print('hi')\n", encoding="utf-8")
+        (self.source / "src" / "app.py").write_text("print('hi')\n", encoding="utf-8")
         (self.source / "CLAUDE.md").write_text("# 규칙\n", encoding="utf-8")
         (self.source / "domains" / "secret-domain" / "estimate.md").write_text(
             "공개되면 안 되는 도메인 업무 내용\n", encoding="utf-8"
@@ -79,7 +79,7 @@ class SyncToPublicTest(unittest.TestCase):
         self.sync()
         # 실제로 git이 무시하는지까지 확인한다 — 파일 내용 문자열 검사만으로는
         # "규칙이 실제로 먹히는가"를 보증하지 못한다.
-        cache_dir = self.dest / "harness-mvp" / "src" / "__pycache__"
+        cache_dir = self.dest / "src" / "__pycache__"
         cache_dir.mkdir(parents=True)
         (cache_dir / "app.cpython-312.pyc").write_bytes(b"\x00fake bytecode")
 
@@ -116,7 +116,7 @@ class SyncToPublicTest(unittest.TestCase):
         """.gitignore 추가와 무관하게 기존 제외 규칙이 유지되는지(회귀 방지)."""
         self.sync()
 
-        self.assertTrue((self.dest / "harness-mvp" / "src" / "app.py").is_file())
+        self.assertTrue((self.dest / "src" / "app.py").is_file())
         self.assertFalse((self.dest / "domains").exists())
 
     def test_gitignore_survives_repeated_sync(self) -> None:

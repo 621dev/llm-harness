@@ -10,9 +10,9 @@
   `00_작업규칙/harness-project-conventions-ko.md`
 
 **`03_진행상황/`이 안 보인다면** — `621dev/llm-harness`(구조만 공개한 미러,
-`domains/`+이 폴더는 도메인 실제 업무 내용/진행 이력이 섞여 있어 제외). 이
+이 폴더는 진행 이력에 고객사명 등이 섞여 있어 제외). 이
 경우 `02_구현플랜/harness-implementation-plan-ko.md`(전체 스펙)와
-`../harness-mvp/README.md`(코드 구조)부터 볼 것.
+`../README.md`(코드 구조)부터 볼 것.
 
 ## 00_작업규칙
 
@@ -81,10 +81,10 @@ gaebalai/claude-code-orchestrator, jikime/harness-lab) + 하네스 기본 개념
 
 ## 코드
 
-실제 구현 코드: 이 문서 폴더가 아니라 프로젝트 루트 `../harness-mvp/`
+실제 구현 코드: 이 문서 폴더가 아니라 프로젝트 루트 `../src/`
 (`src/harness/`, `tests/`, `pyproject.toml`, `README.md`).
 
-**구조 결정 기록(ADR)은 코드 옆에 있다** — `../harness-mvp/docs/adr/`
+**구조 결정 기록(ADR)은 `adr/`에 있다** — `docs/adr/`
 (`0001`~`0009`). "왜 이 구조인가"를 이 문서 폴더가 아니라 거기서 찾을 것:
 0001 팀 패턴 분기, 0002 Safety 릴리스 게이트, 0003 Debate/Consensus 도입 보류,
 0004 Judge를 실제 LLM 판단으로 승격, 0005 공유 엔진 + 독립 도메인 폴더,

@@ -1,4 +1,11 @@
-# harness-mvp — Phase 1~6 완료 + 팀 패턴 4종 (ADR 0001~0013)
+# llm-harness — 파일 기반 멀티 LLM 실행·평가 하네스
+
+> 2026-08-26 에 패키지를 저장소 루트로 올렸다(`harness-mvp/` 하위 → 루트). 배포
+> 이름은 `llm-harness`, import 이름은 `harness`·`providers`·`fetchers`·`evals`
+> 그대로다. 진행 이력과 ADR 에 남은 `harness-mvp/` 경로는 **그 시점의 사실**이라
+> 고치지 않았다 — 지금 배치로 읽을 때는 앞의 `harness-mvp/` 를 떼면 된다.
+
+설계 전반은 `docs/02_구현플랜/harness-reference-model-ko.md`(참조 모델).
 
 전체 설계: `../docs/02_구현플랜/harness-implementation-plan-ko.md`.
 
@@ -9,7 +16,7 @@ Phase 3 검증: mock 아님 — 실제 claude/codex CLI(구독) + Gemini REST AP
 필요, 바로 아래).
 
 로드맵 완료 후 추가된 것: ADR 0005(공유 엔진 + 독립 도메인 폴더 — 1차 검증
-도메인 `../domains/cloud-ops/`), ADR 0006/0007(세 번째·네 번째 팀 패턴), ADR 0008(체인 최종 산출물 구성),
+도메인 cloud-ops — 2026-08-26 에 별도 저장소로 분리), ADR 0006/0007(세 번째·네 번째 팀 패턴), ADR 0008(체인 최종 산출물 구성),
 ADR 0009(`hierarchical_delegation`을 opt-in으로 강등 — 네 번 측정해서 우위 미입증),
 ADR 0010(`fan_out_judge` 유지 + 패턴 측정을 두 축으로 — 두 번 재서 두 번 다 우세),
 ADR 0011(후보 병합 폐기 — final.md가 문서 두 개가 되던 결함),
@@ -32,7 +39,6 @@ ADR 0013(체인 최종 산출물을 발행물 하나로 — ADR 0008 개정).
 ## 빠르게 써보기
 
 ```bash
-cd harness-mvp
 pip install -e .[dev]                                     # pydantic + pytest 설치
 
 python -m pytest tests/ -v                                # 449개, 전부 mock — 실제 CLI/API 미호출
@@ -66,7 +72,7 @@ Windows PowerShell: `$env:PYTHONPATH="src"; python -m harness.cli run --task ...
 동시 호출 방지(구독 한도 보호, 아래 참고). 1이 아닌 이유: 후보가 claude/codex
 둘 다 구독인데 `MIN_CANDIDATES=2`라, 1은 원리적으로 만족 불가능한 요구다.
 
-**운영 설정** (`harness-mvp/config.json`, 코드 수정 없이 편집 가능 — 파일
+**운영 설정** (`config.json`, 코드 수정 없이 편집 가능 — 파일
 없으면 아래 기본값):
 
 ```json
@@ -112,13 +118,14 @@ Windows PowerShell: `$env:PYTHONPATH="src"; python -m harness.cli run --task ...
 | `src/harness/judge.py` | `judge_provider`로 실제 LLM 판단(reject-first + JSON 응답 파싱). `evaluate()` — N개 후보 비교(blind A/B 익명화, ADR 0004로 규칙 기반에서 승격, fan_out_judge 전용) + `check_pass()` — 단일 콘텐츠 rubric 합격 판정 + 수정 피드백(iterative_refinement 전용) |
 | `src/harness/synthesizer.py` | winner 후보를 그대로 채택(fan_out_judge 전용). **병합은 ADR 0011로 폐기** — 1·2등이 근소하면 상위 두 후보를 `---`로 이어붙였는데 그러면 final.md가 완결된 문서 두 개가 됐다(7차 측정에서 "절차서 하나" 요청 위반으로 불합격, 12개 run 중 9개가 그랬다). 근소 신호는 `Judging.top_scores_near_tie`로 남는다 |
 | `src/harness/safety.py` | 비밀정보/프롬프트 인젝션/고위험 키워드 규칙 기반 스캔(패턴 공통) |
-| `src/harness/orchestrator.py` | 전체 dispatch: 적합성 게이트 → Planner → (risk_level=high면 승인 대기) → 패턴 실행 → Safety(실패 시 사람 검토 대기) → 기록. `resolve_safety_review()`/`list_safety_review_queue()` 포함. fan_out_judge candidate 선택 시 구독 provider를 `MAX_SUBSCRIPTION_CANDIDATES`개까지만 호출(`_limit_subscription_candidates`, 구독 한도 보호). `_render_chain_final()` — 체인 최종 산출물을 성공한 모든 스텝 본문으로 구성(마지막 스텝만 쓰면 요청한 내용이 final.md에서 사라진다, ADR 0008). `_run_iterative_refinement()` — 생성→합격 판정→피드백 반영 재생성 반복(`MAX_REFINEMENT_ROUNDS=3` 상한, 라운드별 `refinement.json` 기록, 상한 도달/중간 실패 시 마지막 생성물 partial 승격, ADR 0006). `_run_agentic_task()` — 자율 에이전트 실행을 감싼다(`AGENT_PROVIDER_KEY`로 등록된 provider, `MAX_AGENT_TURNS` 상한(기본 8), 턴 상한 도달 시 partial 승격, 안전 경계가 차단한 시도(`blocked_tool_uses`)는 errors.json/보고서에 기록, ADR 0007). `_finalize()`의 `extra_scan_texts`로 에이전트가 만든 **파일 내용까지 Safety 스캔** |
+| `src/harness/orchestrator.py` | 전체 dispatch: 적합성 게이트 → Planner → (risk_level=high면 승인 대기) → 패턴 실행 → Safety(실패 시 사람 검토 대기) → 기록. `resolve_safety_review()`/`list_safety_review_queue()` 포함. **패턴 본체는 여기 없다** — `pattern_*.py`로 나갔고(2026-08-26, 933→506줄) 여기 남은 `_run_*()`는 모듈 상수를 호출 시점에 읽어 인자로 넘기는 얇은 래퍼다. 그 상수(`MAX_AGENT_TURNS`, `MAX_REFINEMENT_ROUNDS`, `BUDGET_USD` 등)는 cli.py가 실행 시 덮어쓰는 손잡이라 **패턴 모듈이 import해 두면 config가 안 먹는다** — 래퍼가 그 경계를 지킨다. 패턴끼리 공유하는 후보 선별도 여기 남는다: `_candidate_providers()`(예약 키 제외), `_limit_subscription_candidates()`(구독 provider를 `MAX_SUBSCRIPTION_CANDIDATES`개까지만 — 구독 한도 보호) |
+| `src/harness/pattern_fan_out_judge.py`<br>`pattern_hierarchical_delegation.py`<br>`pattern_iterative_refinement.py`<br>`pattern_agentic_task.py` | 패턴 본체 넷. `orchestrator.py`가 987줄까지 자라 `ModuleSizeGuardTest`가 예고한 분리다 — 패턴이 하나 늘 때마다 핸들러가 100~130줄씩 계단식으로 붙는 구조였다. 각 모듈은 **모듈 전역을 읽지 않고 인자만 본다**(예약 키·상한·이미 걸러진 provider 목록을 orchestrator가 넘긴다) — 덕분에 의존 방향이 orchestrator → 패턴 한 방향으로 유지된다. fan_out_judge=ADR 0004, hierarchical_delegation=ADR 0014(매니저-워커), iterative_refinement=ADR 0006, agentic_task=ADR 0007 |
 | `src/harness/cli.py` | `run`/`replay`/`approve`/`reject`/`safety-queue`/`safety-approve`/`safety-reject`/`analyze-failures`/`dashboard`/`status`/`worktree-sync`/`worktree-check-cleanup` 진입점(`python -m harness.cli`). `run`/`approve`는 `--models`로 fan_out_judge 후보 모델(claude/codex/gemini 중 선택)을 그 실행만 오버라이드. `status`는 `live_status.py` 문단, `worktree-sync`/`worktree-check-cleanup`은 `scripts/setup_worktree.py` 문단 참고(도입 배경은 `docs/03_진행상황/harness-progress-detail-ko.md`) |
 | `src/harness/config.py`, `config.json` | 운영 설정(후보/judge/delegation 모델, 구독 한도 상한, iterative_refinement 라운드 상한, agentic_task 턴 상한)을 코드 밖으로 분리. `HarnessConfig`(pydantic) + `load_config()` — 파일 없으면 기본값(기존 하드코딩과 동일) |
 | `src/harness/failure_analysis.py` | `analyze_failures()` — 전체 run의 errors.json stage / safety_review.json finding 집계, 반복 실패 패턴 요약(Phase 5, 규칙 자동 수정은 아님) |
 | `src/harness/dashboard.py` | `build_dashboard()`/`render_html()` — 저장된 run 산출물(plan.json/metrics.json/errors.json/safety_review.json/approval.json)만으로 team_pattern별 성공/경고/실패율·평균 latency/cost·**구독 호출 누적**을 정적 HTML로 렌더링(Phase 6, 재실행 없음, eval pass@k 미포함) |
 | `src/harness/live_status.py` | dashboard.py(회고적 집계)와 달리 `cli.py status`로 실시간 상태 판정. `describe_run()` — `run_meta.json` pid 생존 여부로 실행중/중단됨 구분, errors.json이 final.md 없이 단독 존재 시 크래시 아닌 "출력 없이 정상 종료(done_error)"로 판정. prompt/task_id도 결과 포함. `describe_estimate_output()`/`list_domain_activity()` — LLM 없이 파일만 생성하는 도메인 작업도 team_pattern=`direct_output`으로 같은 목록에 포함. `list_live_status_multi()`/`_domain_label()` — `--root`(반복 지정) 또는 `--all-domains`(`git worktree list`로 전체 도메인 자동 탐색)로 여러 도메인 workspace 한 번에 조회. `render_html()`/`render_guide_html()` — 자기완결형 정적 HTML(`--output` 스냅샷, 자동 새로고침 없음), "요청 내용"은 `<details>` 접기, 도메인/team_pattern/상태 드롭다운 필터, "이 표를 보는 법" 가이드는 별도 페이지(`guide.html`, 양방향 링크). 도입 배경/버그 이력: `docs/03_진행상황/harness-progress-detail-ko.md`(2026-07-16~07-24) |
-| `harness-mvp/docs/adr/0001-*.md` ~ `0008-*.md` | 구조 결정 기록(Section 12.3). 0003: 세 번째 팀 패턴(Debate/Consensus) 도입 보류. 0004: Judge 규칙 기반 → 단일 실제 LLM 판단 승격. 0005: 역할별 확장은 공유 엔진 + 독립 도메인 폴더. 0006: 세 번째 팀 패턴 `iterative_refinement`(생성-평가 반복 루프) 도입. 0007: 네 번째 팀 패턴 `agentic_task` — 자율 에이전트(claude CLI)를 안전 경계와 함께 감쌈. 0008: 체인 최종 산출물을 마지막 스텝이 아니라 성공한 모든 스텝으로 구성 |
+| `docs/adr/0001-*.md` ~ `0008-*.md` | 구조 결정 기록(Section 12.3). 0003: 세 번째 팀 패턴(Debate/Consensus) 도입 보류. 0004: Judge 규칙 기반 → 단일 실제 LLM 판단 승격. 0005: 역할별 확장은 공유 엔진 + 독립 도메인 폴더. 0006: 세 번째 팀 패턴 `iterative_refinement`(생성-평가 반복 루프) 도입. 0007: 네 번째 팀 패턴 `agentic_task` — 자율 에이전트(claude CLI)를 안전 경계와 함께 감쌈. 0008: 체인 최종 산출물을 마지막 스텝이 아니라 성공한 모든 스텝으로 구성 |
 | `examples/task.*.json` | fan_out/delegation/high_risk/trivial/iterative_refinement/agentic 6가지 예시 task |
 | `src/evals/graders.py` | deterministic grader — run_status/final.md 존재/필수·금지 문구 채점 |
 | `src/evals/runner.py` | `run_case_k_times(case, providers_factory, k)` — 동일 케이스 k회 실행, pass_rate(pass@1 근사)/pass_at_k/pass_pow_k, cost·latency per success 계산. **라이브러리 전용 — CLI 진입점이 없다**(import하는 곳은 자기 테스트뿐). 쓰려면 호출 코드를 직접 써야 한다. 2026-07-28 노이즈 감사에서 확인하고 그대로 두기로 결정 — 동작하는 Phase 2 산출물이고 유지 비용도 없어서, 실제로 pass@k를 돌릴 필요가 생기면 그때 `cli.py` 명령을 붙이면 된다("필요할 때만" 원칙). **`scripts/measure_pattern_value.py`와는 답하는 질문이 다르다** — 이쪽은 "같은 케이스가 얼마나 안정적인가"(1조건·규칙 채점), 저쪽은 "두 조건 중 뭐가 나은가"(2조건·LLM rubric 판정) |
@@ -128,8 +135,7 @@ Windows PowerShell: `$env:PYTHONPATH="src"; python -m harness.cli run --task ...
 | `src/fetchers/base.py` | `Fetcher` ABC(`fetch(**params) -> FetchResult`) — 읽기 전용 외부 데이터 조회, `Provider`와 역할 구분해 별도 top-level 패키지(ADR 0005) |
 | `src/fetchers/aws_price_fetcher.py` | `AwsEc2PriceFetcher` — AWS Price List Bulk API(인증 불필요)로 EC2 온디맨드 요금 조회, 24시간 캐시. 실제 계정 없이 검증 완료 |
 | `src/fetchers/ncp_price_fetcher.py` | `NcpServerPriceFetcher` — NCP Billing API(`getProductPriceList`, HMAC-SHA256 서명)로 서버 상품 시간당 요금 조회. 실제 계정 검증 완료 |
-| `domains/cloud-ops/` | **견적 계산 도메인**(2026-08-03에 5개 → 1개로 정리, ADR 0012). 독립 `config.json`/`examples/`/`_workspace/`, `run_estimate.py`(서버 스펙 JSON을 받아 Fetcher 실측 가격을 프롬프트에 주입 후 fan_out_judge 실행 — 2026-07-14 시나리오별 스크립트 3개를 이 하나로 통합). 2026-08-04에 인프라 통합 구축 파이프라인 4건이 실사용됐고 산출물은 `references/infra-integration-outputs/`. `verify_ncp_backup_api.py`는 서버 이미지/스냅샷 자동화 전 **읽기 전용** API 검증(쓰기 액션 호출 차단) |
-| `domains/backup-recovery-drill/` | **백업 복구 훈련 도메인**(2026-08-10 신설). 훈련이 예정돼 있어 ADR 0012의 조건("실제로 돌릴 task가 있는지 먼저 확인")을 충족한다. 삭제된 `ncp-snapshot-drill`의 절차서를 보관본에서 `_workspace/`로 승계했다. 첫 task는 훈련 계획서(`research` → `fan_out_judge` 자동 라우팅) |
+| `../domains/` | **이제 없다** (2026-08-26). 실제 업무 도메인은 각자 저장소로 나갔다 — cloud-ops 는 `621dev/cloud-ops`(히스토리 포함 subtree split), 랙실장도는 도구 저장소 `Desktop/업무/렉실장도/_크롭도구/하네스/`, backup-recovery-drill 은 한 번도 실행되지 않아 삭제했다. **도메인 폴더 기능 자체는 그대로다** — `scripts/new_domain.py` 로 만들면 되고, 하네스는 설정과 산출물 위치를 실행 위치 기준으로 잡으므로 폴더가 어느 저장소에 있든 상관없다 (ADR 0005) |
 
 Planner/Router/Synthesizer/Safety: 규칙 기반, LLM 미호출 — 목적은 채점/합성/
 검사 "품질"이 아니라 파이프라인(파일 기록, 복구 전략, 재현성) 검증. `evals`
@@ -150,7 +156,7 @@ pass_at_k/pass_pow_k 정의, 실패 시도를 cost/latency 평균에서 제외) 
    그때 발견한 "체인 final.md가 리뷰 코멘트였던" 문제는 ADR 0008로 해소했으므로,
    **같은 종류의 산출물끼리 비교되는 조건에서 다시 측정해볼 가치가 있다.**
    한도가 풀리면 k와 task 유형을 넓혀 "어떤 유형에서 체인이 유리한가"를 볼 것.
-2. `domains/cloud-ops`를 `--claude-only` 임시 조치 없이 원래 취지(모델 비교)로
+2. cloud-ops(별도 저장소)를 `--claude-only` 임시 조치 없이 원래 취지(모델 비교)로
    재검증 — 이 환경엔 `GEMINI_API_KEY`/Codex CLI 모두 준비됨(NCP 키는 없어
    그쪽만 추정 폴백).
 3. `agentic_task`에 Bash 허용 여부 — 프로세스 수준 격리(컨테이너 등)를 먼저
@@ -294,7 +300,7 @@ team_pattern 분류 즉시 검증(라우팅 키워드 누락 시 경고). README
 워크트리 관리 자동화(2026-07-24, 매번 sparse-checkout 수동 설정 + "main
 동기화해줘" 수동 요청을 대체).
 - `setup_worktree.py <도메인 이름>` — 새 worktree 안에서 실행 시
-  `git sparse-checkout init --cone` + `set harness-mvp docs domains/<이름>`
+  `git sparse-checkout init --cone` + `set src tests docs`
   대신 실행. domains/<이름> 없으면 거부, **메인 체크아웃에서 실행하면 거부**
   (`git worktree list --porcelain` 첫 항목과 cwd 비교). throwaway worktree
   실검증 중 Windows 콘솔(cp949) em-dash `UnicodeEncodeError` 발견 → UTF-8

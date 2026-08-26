@@ -27,7 +27,7 @@ git clone https://github.com/621dev/multi-llm-harness.git
 winget install --id Python.Python.3.12 -e --source winget --accept-package-agreements --accept-source-agreements
 ```
 
-문서 기준 검증 버전은 3.12.1/3.12.10 계열(`harness-mvp/README.md`의
+문서 기준 검증 버전은 3.12.1/3.12.10 계열(`README.md`의
 "Local 환경" 절 참고). 설치 후 **새 터미널 창**을 열어야 PATH가 반영된다(같은
 창에서 계속 쓰면 `python`이 "찾을 수 없음"으로 나온다 — 아래 5절 참고).
 
@@ -98,19 +98,18 @@ Test-Path "$env:APPDATA\npm\claude.ps1"        # 파일이 실제로 있는지 �
 ## 6. harness-mvp 의존성 설치
 
 ```powershell
-cd harness-mvp
 pip install -e .[dev]
 python -m pytest tests/ -v
 ```
 
 전부 통과해야 정상(2026-07-27 기준 294개 — 기능이 늘면 개수도 늘어나니 "전부
 통과"가 기준이고 숫자 자체는 참고값이다. 정확한 최신 개수는
-`harness-mvp/README.md`의 테스트 표 참고).
+`README.md`의 테스트 표 참고).
 
-## 7. API 키 설정 — `harness-mvp/.env`
+## 7. API 키 설정 — `.env`
 
 프로젝트 전체가 공유하는 단일 파일이다(도메인 폴더마다 따로 안 둠, 2026-07-14
-사용자 요청으로 `.env.ncp`/`.env.gemini` 여러 파일에서 통합됨). `harness-mvp/`
+사용자 요청으로 `.env.ncp`/`.env.gemini` 여러 파일에서 통합됨). ``
 디렉터리에 `.env` 파일을 만들고:
 
 ```
