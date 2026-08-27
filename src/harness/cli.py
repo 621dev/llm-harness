@@ -734,8 +734,23 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     return 0
 
 
+def _invoked_as() -> str:
+    """사용법에 표시할 명령 이름 — 부른 방식에 맞춰 고른다.
+
+    2026-08-26 에 콘솔 명령 `harness` 를 추가하면서 필요해졌다. 그전엔
+    `python -m harness.cli` 로만 부를 수 있어 prog 를 그 문자열로 박아 뒀는데,
+    그대로 두면 `harness --help` 가 자기 이름이 아닌 것을 안내한다.
+
+    반대로 무조건 "harness" 로 박는 것도 안 된다 — 설치 없이 소스에서
+    `PYTHONPATH=src python -m harness.cli` 로 돌리는 경우가 있고, 그때는 그런
+    명령이 존재하지 않는다. argparse 기본값(sys.argv[0] 유래)은 `-m` 실행 시
+    "cli.py" 가 되어 둘 다 만족하지 못한다.
+    """
+    return "harness" if Path(sys.argv[0]).stem == "harness" else "python -m harness.cli"
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m harness.cli")
+    parser = argparse.ArgumentParser(prog=_invoked_as())
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     run_parser = subparsers.add_parser("run", help="task.json으로 run을 처음부터 실행한다")

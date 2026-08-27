@@ -720,5 +720,34 @@ class FindStaleWorktreeBranchesTest(unittest.TestCase):
         self.assertEqual(stale, [])
 
 
+class InvokedAsTest(unittest.TestCase):
+    """사용법에 표시할 명령 이름이 부른 방식과 맞는지 (2026-08-26 추가).
+
+    콘솔 명령 `harness` 를 추가하면서 생긴 문제다. 그전엔 `python -m harness.cli`
+    로만 부를 수 있어 argparse 의 prog 를 그 문자열로 박아 뒀는데, 그대로 두니
+    `harness --help` 가 **자기 이름이 아닌 것**을 안내했다. 패키지 검증 중에
+    발견했다.
+
+    반대로 "harness" 로 박는 것도 틀린다 — 설치 없이 소스에서
+    `PYTHONPATH=src python -m harness.cli` 로 돌리는 경우가 있고 그때는 그런 명령이
+    없다. 그래서 `sys.argv[0]` 을 보고 고르는데, 이 판정이 조용히 뒤집히면 사람이
+    따라 칠 수 없는 명령을 안내하게 되므로 양쪽을 고정해 둔다.
+    """
+
+    def test_console_script_shows_its_own_name(self) -> None:
+        for argv0 in (r"C:\Python\Scripts\harness.exe", "/usr/local/bin/harness"):
+            with self.subTest(argv0=argv0), patch.object(sys, "argv", [argv0, "--help"]):
+                self.assertEqual(cli._invoked_as(), "harness")
+
+    def test_module_invocation_shows_module_form(self) -> None:
+        for argv0 in (r"C:\repo\src\harness\cli.py", "/repo/src/harness/cli.py"):
+            with self.subTest(argv0=argv0), patch.object(sys, "argv", [argv0, "--help"]):
+                self.assertEqual(cli._invoked_as(), "python -m harness.cli")
+
+    def test_parser_prog_follows_invocation(self) -> None:
+        with patch.object(sys, "argv", ["harness", "--help"]):
+            self.assertEqual(cli.build_parser().prog, "harness")
+
+
 if __name__ == "__main__":
     unittest.main()
