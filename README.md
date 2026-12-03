@@ -1,47 +1,25 @@
-# llm-harness — 파일 기반 멀티 LLM 실행·평가 하네스
+# llm-harness
 
-> 2026-08-26 에 패키지를 저장소 루트로 올렸다(`harness-mvp/` 하위 → 루트). 배포
-> 이름은 `llm-harness`, import 이름은 `harness`·`providers`·`fetchers`·`evals`
-> 그대로다. 진행 이력과 ADR 에 남은 `harness-mvp/` 경로는 **그 시점의 사실**이라
-> 고치지 않았다 — 지금 배치로 읽을 때는 앞의 `harness-mvp/` 를 떼면 된다.
+Claude·Codex CLI와 Gemini API를 연결해 여러 LLM 실행 방식을 비교하는 Python 하네스입니다. 실행 계획, 결과, 비용 지표와 실패 기록을 파일로 저장해 각 실행을 추적할 수 있습니다.
 
-설계 전반은 `docs/02_구현플랜/harness-reference-model-ko.md`(참조 모델).
+| 실행 방식 | 처리 흐름 |
+| --- | --- |
+| `fan_out_judge` | 독립 후보를 생성하고 Judge가 비교한 뒤 우승 후보를 채택 |
+| `hierarchical_delegation` | 매니저가 작업을 분해하고 워커가 독립적으로 처리한 결과를 조립 |
+| `iterative_refinement` | 평가 기준으로 결과를 채점하고 피드백을 반영해 재생성 |
+| `agentic_task` | 사용자 승인 후 격리된 작업 디렉터리에서 도구 호출과 파일 생성을 기록 |
 
-전체 설계: `../docs/02_구현플랜/harness-implementation-plan-ko.md`.
+구독 호출 수와 API 비용은 별도로 집계합니다. 예산 상한에 도달하면 다음 호출을 시작하지 않고 이미 만든 산출물을 보존합니다. 실행 기록은 `replay`로 조회하고, 여러 실행의 결과는 `dashboard`에서 비교할 수 있습니다.
 
-구현 범위: Phase 1(Reproducible Run, Step 0~9) ~ Phase 6(UI / Dashboard) 전체.
-Phase 3 검증: mock 아님 — 실제 claude/codex CLI(구독) + Gemini REST API(API 키).
-`cli.py` 기본 실행 경로: 2026-07-10부터 실제 provider 사용(MockProvider 아님)
-— 아래 "빠르게 써보기"의 `run` 명령 그대로 실행 시 실제 LLM 호출(자격증명
-필요, 바로 아래).
-
-로드맵 완료 후 추가된 것: ADR 0005(공유 엔진 + 독립 도메인 폴더 — 1차 검증
-도메인 cloud-ops — 2026-08-26 에 별도 저장소로 분리), ADR 0006/0007(세 번째·네 번째 팀 패턴), ADR 0008(체인 최종 산출물 구성),
-ADR 0009(`hierarchical_delegation`을 opt-in으로 강등 — 네 번 측정해서 우위 미입증),
-ADR 0010(`fan_out_judge` 유지 + 패턴 측정을 두 축으로 — 두 번 재서 두 번 다 우세),
-ADR 0011(후보 병합 폐기 — final.md가 문서 두 개가 되던 결함),
-ADR 0012(도메인을 견적 하나로 축소),
-ADR 0013(체인 최종 산출물을 발행물 하나로 — ADR 0008 개정).
-
-**팀 패턴 4종** — `team_pattern` 값으로 분기하며, 뒤 두 개는 `constraints`의
-`"team_pattern:<이름>"` opt-in으로만 진입한다:
-
-| 패턴 | 목적 | 루프 제어 |
-| --- | --- | --- |
-| `fan_out_judge` | 여러 모델 독립 후보 → Judge 비교 → 합성(품질 비교) | 하네스(1패스) |
-| `hierarchical_delegation` | 역할별 모델에 순차 위임(역할 분업/비용 절약) | 하네스(정해진 체인) |
-| `iterative_refinement` | 생성 → rubric 합격 판정 → 피드백 반영 재생성 반복 | 하네스(`for` 루프) |
-| `agentic_task` | 자율 에이전트가 도구를 호출해 실제 파일 생성 | **모델**(+사람 승인 필수) |
-
-앞의 셋은 전부 `Provider.generate(prompt) -> Candidate` 단발 호출의 조합이고,
-`agentic_task`만 모델의 출력이 다음 단계를 결정한다(ADR 0007).
+- [예제 작업](examples/task.fan_out.json) · [실행 패턴 구현](src/harness) · [구조 결정 기록](docs/adr)
+- Python 3.10 이상. 설치 후 `harness --help`로 명령을 확인할 수 있습니다. 아래 pytest 검증은 실제 LLM 자격증명 없이 실행할 수 있습니다.
 
 ## 빠르게 써보기
 
 ```bash
 pip install -e .[dev]                                     # pydantic + pytest 설치
 
-python -m pytest tests/ -v                                # 452개, 전부 mock — 실제 CLI/API 미호출
+python -m pytest tests/ -v                                # mock 테스트, 실제 CLI/API 미호출
 
 PYTHONPATH=src python -m harness.cli run --task examples/task.fan_out.json
 PYTHONPATH=src python -m harness.cli run --task examples/task.fan_out.json --models claude,gemini  # 이 실행만 후보 모델 오버라이드(codex 제외)
